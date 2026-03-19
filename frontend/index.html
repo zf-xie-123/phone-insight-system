@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手机洞察报告系统</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- Date Picker -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13"></script>
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #7c3aed;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1e293b;
+            --light: #f1f5f9;
+            --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        .container-fluid {
+            max-width: 1400px;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            min-height: calc(100vh - 73px);
+            padding: 1.5rem;
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            padding: 1.5rem;
+            border-radius: 12px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); opacity: 0; }
+            50% { transform: translate(-50%, -50%) rotate(30deg); opacity: 1; }
+        }
+
+        .stat-card.primary {
+            background: linear-gradient(135deg, var(--primary), #1d4ed8);
+        }
+
+        .stat-card.success {
+            background: linear-gradient(135deg, var(--success), #059669);
+        }
+
+        .stat-card.warning {
+            background: linear-gradient(135deg, var(--warning), #d97706);
+        }
+
+        .stat-card.danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+        }
+
+        /* Charts */
+        .chart-container {
+            height: 350px;
+            position: relative;
+        }
+
+        /* Filters */
+        .filter-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Phone Cards */
+        .phone-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .phone-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .phone-card .image-container {
+            height: 200px;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 12px 12px 0 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .phone-card .image-container img {
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .phone-card .brand-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(37, 99, 235, 0.9);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .phone-card .price-tag {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            display: inline-block;
+        }
+
+        /* Comparison */
+        .compare-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .compare-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .compare-item.selected {
+            background: rgba(37, 99, 235, 0.2);
+            border: 2px solid var(--primary);
+        }
+
+        /* Export Buttons */
+        .export-btn {
+            background: linear-gradient(135deg, var(--success), #059669);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .export-btn:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Loading */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                min-height: auto;
+            }
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="header py-3">
+        <div class="container-fluid">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-bar-chart-fill fs-2 text-primary"></i>
+                    <span class="logo">手机洞察报告系统</span>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-primary btn-sm" id="refreshBtn">
+                        <i class="bi bi-arrow-clockwise"></i> 刷新数据
+                    </button>
+                    <button class="btn btn-primary btn-sm" id="exportBtn">
+                        <i class="bi bi-file-earmark-pdf"></i> 导出报告
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <aside class="col-lg-3 col-md-4 sidebar">
+                <h4 class="mb-4">快速访问</h4>
+
+                <!-- Statistics -->
+                <div class="mb-4">
+                    <h5 class="mb-3">统计数据</h5>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" onclick="showDashboard()">
+                            <i class="bi bi-bar-chart-line"></i> 仪表板
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="showPriceDistribution()">
+                            <i class="bi bi-coin"></i> 价格分布
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="showBrandDistribution()">
+                            <i class="bi bi-pie-chart"></i> 品牌分布
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="mb-4">
+                    <h5 class="mb-3">快捷操作</h5>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-warning" onclick="runScraper()">
+                            <i class="bi bi-sync"></i> 立即采集
+                        </button>
+                        <button class="btn btn-outline-info" onclick="showSettings()">
+                            <i class="bi bi-gear"></i> 设置
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="col-lg-9 col-md-8 p-4">
+                <!-- Stats Cards -->
+                <div class="row g-3 mb-4" id="statsCards">
+                    <div class="col-lg-3 col-md-6">
+                        <div class="stat-card primary">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="text-white-50">品牌数量</h6>
+                                    <h3 class="mb-0" id="brandCount">0</h3>
+                                </div>
+                                <i class="bi bi-laptop-phone fs-3"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <div class="stat-card success">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="text-white-50">手机型号</h6>
+                                    <h3 class="mb-0" id="phoneCount">0</h3>
+                                </div>
+                                <i class="bi bi-phone-vibrate fs-3"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <div class="stat-card warning">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="text-white-50">服务产品</h6>
+                                    <h3 class="mb-0" id="serviceCount">0</h3>
+                                </div>
+                                <i class="bi bi-shield-check fs-3"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <div class="stat-card danger">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="text-white-50">备件数量</h6>
+                                    <h3 class="mb-0" id="spareCount">0</h3>
+                                </div>
+                                <i class="bi bi-tools fs-3"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-panel mb-4">
+                    <h5 class="mb-3">筛选条件</h5>
+                    <div class="row g-3">
+                        <div class="col-lg-3 col-md-4">
+                            <select class="form-select" id="brandSelect">
+                                <option value="">全部品牌</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-3">
+                            <input type="text" class="form-control" id="priceMin" placeholder="最低价格">
+                        </div>
+                        <div class="col-lg-2 col-md-3">
+                            <input type="text" class="form-control" id="priceMax" placeholder="最高价格">
+                        </div>
+                        <div class="col-lg-3 col-md-4">
+                            <input type="text" class="form-control" id="keywordInput" placeholder="搜索型号/配置">
+                        </div>
+                        <div class="col-lg-2 col-md-2">
+                            <button class="btn btn-primary w-100" id="searchBtn">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparison Panel -->
+                <div class="card mb-4" id="comparisonPanel">
+                    <div class="card-body">
+                        <h5 class="mb-3">机型对比</h5>
+                        <div class="row">
+                            <div class="col-lg-9">
+                                <div class="d-flex gap-2 flex-wrap" id="compareItems">
+                                    <div class="alert alert-info" id="compareHint">
+                                        <i class="bi bi-info-circle"></i> 点击手机卡片右上角的对比图标添加到对比列表
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 d-flex align-items-end">
+                                <button class="btn btn-primary w-100" id="compareBtn" disabled>
+                                    <i class="bi bi-graph-up"></i> 开始对比
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Area -->
+                <div id="contentArea">
+                    <!-- Phone List -->
+                    <div id="phoneList" class="row g-4">
+                        <!-- Phones will be dynamically added here -->
+                    </div>
+                </div>
+
+                <!-- Load More -->
+                <div class="text-center mt-4" id="loadMoreSection">
+                    <button class="btn btn-outline-primary" id="loadMoreBtn">
+                        <i class="bi bi-chevron-down"></i> 加载更多
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = '/api';
+        const MAX_COMPARE = 5;
+        let selectedForComparison = new Set();
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadBrands();
+            loadPhones();
+            setupEventListeners();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('refreshBtn').addEventListener('click', refreshData);
+            document.getElementById('exportBtn').addEventListener('click', exportReport);
+            document.getElementById('searchBtn').addEventListener('click', searchPhones);
+            document.getElementById('keywordInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') searchPhones();
+            });
+            document.getElementById('loadMoreBtn').addEventListener('click', loadMorePhones);
+            document.getElementById('compareBtn').addEventListener('click', showComparison);
+        }
+
+        // API Functions
+        async function apiCall(url, options = {}) {
+            const defaultOptions = {
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                ...options
+            };
+
+            try {
+                const response = await fetch(API_BASE + url, defaultOptions);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error('API Error:', error);
+                showToast('API请求失败', 'error');
+                return null;
+            }
+        }
+
+        // Load statistics
+        async function loadStats() {
+            const response = await apiCall('/statistics/dashboard');
+            if (response) {
+                const data = response.data;
+                document.getElementById('brandCount').textContent = data.brand_count;
+                document.getElementById('phoneCount').textContent = data.phone_count;
+                document.getElementById('serviceCount').textContent = data.service_count;
+                document.getElementById('spareCount').textContent = data.spare_count;
+            }
+        }
+
+        // Load brands
+        async function loadBrands() {
+            const response = await apiCall('/brands');
+            if (response) {
+                const select = document.getElementById('brandSelect');
+                response.forEach(brand => {
+                    const option = document.createElement('option');
+                    option.value = brand.id;
+                    option.textContent = brand.name_cn || brand.name;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        let page = 1;
+        const pageSize = 12;
+
+        // Load phones
+        async function loadPhones(isSearch = false) {
+            if (isSearch) {
+                page = 1;
+                document.getElementById('phoneList').innerHTML = '';
+            }
+
+            const brandId = document.getElementById('brandSelect').value;
+            const priceMin = document.getElementById('priceMin').value;
+            const priceMax = document.getElementById('priceMax').value;
+            const keyword = document.getElementById('keywordInput').value;
+
+            let url = `/phones?skip=${(page - 1) * pageSize}&limit=${pageSize}`;
+            const params = [];
+            if (brandId) params.push(`brand_id=${brandId}`);
+            if (priceMin) params.push(`price_min=${priceMin}`);
+            if (priceMax) params.push(`price_max=${priceMax}`);
+            if (keyword) params.push(`keyword=${encodeURIComponent(keyword)}`);
+
+            if (params.length > 0) {
+                url += `&${params.join('&')}`;
+            }
+
+            const response = await apiCall(url);
+            if (response) {
+                const phones = response.data;
+                const total = response.total;
+
+                phones.forEach(phone => addPhoneCard(phone));
+
+                // Update load more button
+                const totalLoaded = (page - 1) * pageSize + phones.length;
+                if (totalLoaded >= total) {
+                    document.getElementById('loadMoreSection').style.display = 'none';
+                } else {
+                    document.getElementById('loadMoreSection').style.display = 'block';
+                    page++;
+                }
+            }
+        }
+
+        // Load more phones
+        function loadMorePhones() {
+            loadPhones();
+        }
+
+        // Search phones
+        function searchPhones() {
+            loadPhones(true);
+        }
+
+        // Refresh all data
+        async function refreshData() {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'flex';
+            await Promise.all([
+                loadStats(),
+                loadBrands(),
+                loadPhones(true)
+            ]);
+            loading.style.display = 'none';
+            showToast('数据已刷新', 'success');
+        }
+
+        // Run scraper
+        async function runScraper() {
+            const confirm = window.confirm('确定要立即采集最新数据吗？这可能需要几分钟时间。');
+            if (!confirm) return;
+
+            const loading = document.getElementById('loading');
+            loading.style.display = 'flex';
+
+            const response = await apiCall('/scraper/run', { method: 'POST' });
+            if (response) {
+                setTimeout(async () => {
+                    await refreshData();
+                    loading.style.display = 'none';
+                    showToast('数据采集完成', 'success');
+                }, 3000);
+            } else {
+                loading.style.display = 'none';
+            }
+        }
+
+        // Add phone card
+        function addPhoneCard(phone) {
+            const container = document.getElementById('phoneList');
+            const div = document.createElement('div');
+            div.className = 'col-lg-4 col-md-6 col-sm-12';
+            div.innerHTML = `
+                <div class="phone-card card h-100">
+                    <div class="image-container">
+                        <span class="brand-badge">${phone.brand?.name_cn || phone.brand?.name}</span>
+                        ${phone.image_url ? `
+                            <img src="${phone.image_url}" alt="${phone.name}" onerror="this.style.display='none'">
+                        ` : `
+                            <i class="bi bi-phone fs-1 text-muted"></i>
+                        `}
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">${phone.name_cn || phone.name}</h5>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="price-tag">¥${phone.current_price.toLocaleString()}</div>
+                            <button class="btn btn-sm btn-outline-primary compare-btn"
+                                data-phone-id="${phone.id}"
+                                onclick="toggleComparison(${phone.id})">
+                                <i class="bi bi-graph-up"></i>
+                            </button>
+                        </div>
+                        <div class="mt-3">
+                            <p class="text-muted small">
+                                <i class="bi bi-cpu"></i> ${phone.chip || '未知'}
+                            </p>
+                            <p class="text-muted small">
+                                <i class="bi bi-memory"></i> ${phone.ram || '未知'} + ${phone.storage || '未知'}
+                            </p>
+                            <p class="text-muted small">
+                                <i class="bi bi-display"></i> ${phone.screen_size || '未知'}英寸
+                            </p>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="d-grid gap-1">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewPhoneDetail(${phone.id})">
+                                <i class="bi bi-eye"></i> 查看详情
+                            </button>
+                            <button class="btn btn-sm btn-outline-info" onclick="viewPriceHistory(${phone.id})">
+                                <i class="bi bi-currency-exchange"></i> 价格历史
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        // Toggle comparison
+        function toggleComparison(phoneId) {
+            if (selectedForComparison.has(phoneId)) {
+                selectedForComparison.delete(phoneId);
+            } else {
+                if (selectedForComparison.size >= MAX_COMPARE) {
+                    showToast(`最多只能对比${MAX_COMPARE}款机型`, 'warning');
+                    return;
+                }
+                selectedForComparison.add(phoneId);
+            }
+            updateComparisonPanel();
+        }
+
+        // Update comparison panel
+        function updateComparisonPanel() {
+            const container = document.getElementById('compareItems');
+            container.innerHTML = '';
+
+            if (selectedForComparison.size === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info" id="compareHint">
+                        <i class="bi bi-info-circle"></i> 点击手机卡片右上角的对比图标添加到对比列表
+                    </div>
+                `;
+                document.getElementById('compareBtn').disabled = true;
+                return;
+            }
+
+            selectedForComparison.forEach(phoneId => {
+                const div = document.createElement('div');
+                div.className = 'compare-item';
+                div.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>手机 #${phoneId}</span>
+                        <button class="btn btn-sm btn-close" onclick="toggleComparison(${phoneId})"></button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('compareBtn').disabled = selectedForComparison.size < 2;
+        }
+
+        // Export report
+        function exportReport() {
+            if (selectedForComparison.size === 0) {
+                showToast('请先选择要导出的手机', 'warning');
+                return;
+            }
+
+            const phoneIds = Array.from(selectedForComparison);
+            window.open(`${API_BASE}/export/pdf?phone_ids=${phoneIds}`, '_blank');
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-bg-${type} border-0 position-fixed bottom-0 end-0 p-3`;
+            toast.style.zIndex = '9999';
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${message}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+
+            const toastInstance = new bootstrap.Toast(toast);
+            toastInstance.show();
+
+            // Auto remove after animation
+            toast.addEventListener('hidden.bs.toast', function() {
+                document.body.removeChild(toast);
+            });
+        }
+
+        // Dashboard functions
+        function showDashboard() {
+            const content = document.getElementById('contentArea');
+            content.innerHTML = `
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="bi bi-bar-chart-line"></i> 价格趋势分析</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <div id="priceTrendChart" style="width: 100%; height: 100%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="bi bi-pie-chart"></i> 品牌分布</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <div id="brandChart" style="width: 100%; height: 100%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            loadCharts();
+        }
+
+        function showPriceDistribution() {
+            const content = document.getElementById('contentArea');
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-coin"></i> 价格分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <div id="priceDistributionChart" style="width: 100%; height: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            loadPriceDistributionChart();
+        }
+
+        function showBrandDistribution() {
+            const content = document.getElementById('contentArea');
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-pie-chart"></i> 品牌分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <div id="brandDistributionChart" style="width: 100%; height: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            loadBrandDistributionChart();
+        }
+
+        async function loadCharts() {
+            await Promise.all([
+                loadPriceTrendChart(),
+                loadBrandChart()
+            ]);
+        }
+
+        // Chart functions
+        async function loadPriceTrendChart() {
+            try {
+                const response = await apiCall('/statistics/price-distribution');
+                if (response) {
+                    const data = response.data;
+                    const chart = echarts.init(document.getElementById('priceTrendChart'));
+                    const option = {
+                        tooltip: { trigger: 'axis' },
+                        legend: { data: ['价格分布'] },
+                        xAxis: {
+                            type: 'category',
+                            data: data.map(item => item.range)
+                        },
+                        yAxis: { type: 'value', name: '机型数量' },
+                        series: [{
+                            name: '机型数量',
+                            type: 'bar',
+                            data: data.map(item => item.count),
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#2563eb' },
+                                    { offset: 1, color: '#3b82f6' }
+                                ])
+                            }
+                        }]
+                    };
+                    chart.setOption(option);
+                    window.addEventListener('resize', () => chart.resize());
+                }
+            } catch (error) {
+                console.error('Failed to load price trend chart:', error);
+            }
+        }
+
+        async function loadBrandChart() {
+            try {
+                const response = await apiCall('/brands/statistics');
+                if (response) {
+                    const data = response.data;
+                    const chart = echarts.init(document.getElementById('brandChart'));
+                    const option = {
+                        tooltip: { trigger: 'item' },
+                        legend: { orient: 'vertical', left: 'left' },
+                        series: [{
+                            name: '品牌分布',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: {
+                                borderRadius: 10,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: { show: true, formatter: '{b}: {d}%' },
+                            emphasis: {
+                                label: { show: true, fontSize: 16, fontWeight: 'bold' }
+                            },
+                            data: data.map(brand => ({
+                                value: brand.phone_count,
+                                name: brand.name_cn || brand.name
+                            })).filter(item => item.value > 0)
+                        }]
+                    };
+                    chart.setOption(option);
+                    window.addEventListener('resize', () => chart.resize());
+                }
+            } catch (error) {
+                console.error('Failed to load brand chart:', error);
+            }
+        }
+
+        async function loadPriceDistributionChart() {
+            await loadPriceTrendChart();
+        }
+
+        async function loadBrandDistributionChart() {
+            await loadBrandChart();
+        }
+
+        // Comparison function
+        function showComparison() {
+            const content = document.getElementById('contentArea');
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-graph-up"></i> 机型对比</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="comparisonContent" class="chart-container">
+                            <div id="comparisonChart" style="width: 100%; height: 100%;"></div>
+                        </div>
+                        <div class="mt-4">
+                            <button class="btn btn-outline-primary" onclick="backToList()">
+                                <i class="bi bi-arrow-left"></i> 返回列表
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            loadComparisonChart();
+        }
+
+        async function loadComparisonChart() {
+            const phoneIds = Array.from(selectedForComparison);
+            try {
+                const response = await fetch(`${API_BASE}/phones/comparison`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(phoneIds)
+                });
+                const data = await response.json();
+
+                if (data && data.data) {
+                    const phones = data.data;
+                    const chart = echarts.init(document.getElementById('comparisonChart'));
+
+                    const params = ['price', 'screen_size', 'battery_capacity'];
+                    const paramNames = ['价格', '屏幕尺寸', '电池容量'];
+
+                    const series = [];
+                    phones.forEach(phone => {
+                        series.push({
+                            name: phone.name_cn || phone.name,
+                            type: 'radar',
+                            data: [{
+                                value: params.map(param => {
+                                    if (param === 'price') return phone.price;
+                                    if (param === 'screen_size') return phone.screen_size;
+                                    if (param === 'battery_capacity') return phone.battery_capacity;
+                                    return 0;
+                                }),
+                                areaStyle: { opacity: 0.3 }
+                            }]
+                        });
+                    });
+
+                    const option = {
+                        tooltip: { trigger: 'item' },
+                        legend: { data: phones.map(p => p.name_cn || p.name) },
+                        radar: {
+                            indicator: params.map((param, index) => ({
+                                name: paramNames[index],
+                                max: param === 'price' ? 15000 :
+                                     param === 'screen_size' ? 7.5 :
+                                     param === 'battery_capacity' ? 6000 : 0
+                            })),
+                            radius: '60%'
+                        },
+                        series: series
+                    };
+
+                    chart.setOption(option);
+                    window.addEventListener('resize', () => chart.resize());
+                }
+            } catch (error) {
+                console.error('Failed to load comparison chart:', error);
+                document.getElementById('comparisonContent').innerHTML =
+                    '<div class="text-center text-muted py-5">数据加载失败，请稍后重试</div>';
+            }
+        }
+
+        // Phone detail functions
+        function viewPhoneDetail(phoneId) {
+            console.log('View phone detail:', phoneId);
+            showToast('详情功能开发中...', 'info');
+        }
+
+        function viewPriceHistory(phoneId) {
+            console.log('View price history:', phoneId);
+            showToast('价格历史功能开发中...', 'info');
+        }
+
+        function backToList() {
+            document.getElementById('contentArea').innerHTML = `
+                <div id="phoneList" class="row g-4">
+                    <!-- Phones will be dynamically added here -->
+                </div>
+            `;
+            page = 1;
+            loadPhones(true);
+        }
+
+        function showSettings() {
+            console.log('Show settings');
+            showToast('设置功能开发中...', 'info');
+        }
+    </script>
+</body>
+</html>
